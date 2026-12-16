@@ -1,0 +1,12 @@
+Tactical Gloved FPS Hands
+Source: https://www.summerengine.com/asset-store/tactical-gloved-fps-hands-f8aa66ed
+Artist: Ern aren (Summer Engine Asset Store)
+License: CC0 1.0 Universal (public domain dedication), as stated on the source page.
+Downloaded: 2026-12-16
+File: assets/models/tactical_hands.glb
+
+Usage in this project:
+Used as the first-person arms/hands viewmodel for the M4A1 view. Two instances
+of the static PBR mesh are positioned on the foregrip and pistol grip. The
+procedural glove fallback in src/game.js (_buildFPSHands) remains only for the
+case where this asset fails to load.

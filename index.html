@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040912">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>铁大铁骑 · 校园战术清剿</title>
+  <meta name="description" content="《铁大铁骑》校园 3D 摩托战术游戏原型：第三人称地面骑行、M4A1 步枪、红方佣兵交火、三节点撤离，基于石家庄铁道大学校本部写实地图。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="svg-filters" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="splat-sharpen" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.13 0  -0.13 1.52 -0.13  0 -0.13 0"/>
+      </filter>
+    </defs>
+  </svg>
+  <canvas id="sky-backdrop" width="512" height="512" aria-hidden="true"></canvas>
+  <canvas id="splat-canvas" aria-hidden="true"></canvas>
+  <div id="splat-tint" aria-hidden="true"></div>
+  <canvas id="scene" aria-label="铁大铁骑写实校园 3D 游戏画面"></canvas>
+  <div class="scene-grade" aria-hidden="true"></div>
+  <div id="danger-vignette" class="danger-vignette" aria-hidden="true"></div>
+  <div id="flash-vignette" class="flash-vignette" aria-hidden="true"></div>
+
+  <!-- ================= BOOT ================= -->
+  <section id="boot" class="boot" aria-live="polite">
+    <div class="boot-grid" aria-hidden="true"></div>
+    <div class="boot-glow" aria-hidden="true"></div>
+    <div class="boot-inner">
+      <div class="boot-topline">
+        <span class="boot-badge">学生自研 · 持续完善中</span>
+        <span>SHIJIAZHUANG TIEDAO UNIVERSITY / MAIN CAMPUS</span>
+      </div>
+      <div class="boot-copy">
+        <div class="boot-mark"><span>STDU</span><i>//</i>IRON HORSE-00</div>
+        <h1>铁大<span>铁骑</span></h1>
+        <p class="boot-tagline">自己学校的校园地图，大家喜欢的枪战小游戏。</p>
+        <p id="boot-status">正在接入校园路网…</p>
+        <div class="boot-bar"><i id="boot-progress"></i></div>
+        <div class="boot-foot">
+          <small>CAMPUS CAVALRY / TACTICAL COMBAT PROTOCOL</small>
+          <span>114 栋建筑 · 255 棵乔木 · 932×628m</span>
+        </div>
+      </div>
+      <div class="boot-visual" aria-hidden="true">
+        <div class="boot-map">
+          <div class="boot-map-head"><span>CAMPUS OPS MAP / 校园行动路线</span><b>STDU · 01</b></div>
+          <svg class="boot-map-svg" viewBox="0 0 620 420" role="presentation">
+            <defs>
+              <pattern id="bootMapGrid" width="31" height="31" patternUnits="userSpaceOnUse">
+                <path d="M31 0H0V31" fill="none" stroke="rgba(126,214,235,.12)" stroke-width="1"/>
+              </pattern>
+              <linearGradient id="bootRouteGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#ff9c3f"/>
+                <stop offset=".55" stop-color="#ffcf8a"/>
+                <stop offset="1" stop-color="#5fe5ff"/>
+              </linearGradient>
+              <radialGradient id="bootNodeGlow">
+                <stop offset="0" stop-color="#ffd18a" stop-opacity=".55"/>
+                <stop offset="1" stop-color="#ffd18a" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="620" height="420" fill="url(#bootMapGrid)"/>
+            <g class="bm-contours">
+              <path d="M -20 104 C 100 38, 242 44, 340 92 S 520 112, 648 34"/>
+              <path d="M -30 128 C 112 64, 250 72, 344 118 S 526 138, 650 62"/>
+              <path d="M 14 418 C 132 352, 282 372, 398 394 S 564 382, 634 352"/>
+            </g>
+            <g class="bm-blocks">
+              <rect x="44" y="66" width="76" height="48"/>
+              <rect x="150" y="72" width="52" height="62" class="warm"/>
+              <rect x="258" y="56" width="84" height="40"/>
+              <rect x="288" y="112" width="46" height="32"/>
+              <rect x="408" y="48" width="54" height="44" class="warm"/>
+              <rect x="122" y="162" width="54" height="38"/>
+              <rect x="354" y="246" width="84" height="44"/>
+              <rect x="462" y="162" width="62" height="48" class="warm"/>
+              <rect x="506" y="242" width="46" height="62"/>
+              <rect x="48" y="222" width="42" height="36"/>
+              <rect x="276" y="300" width="52" height="38"/>
+              <rect x="542" y="74" width="26" height="38" class="warm"/>
+            </g>
+            <path class="boot-route-line" d="M88 328 C 128 300 164 274 206 250 C 254 222 302 192 350 162 C 410 130 460 113 508 96"/>
+            <g class="bm-node" transform="translate(88 328)">
+              <circle class="bm-node-pulse" r="16"/>
+              <circle class="bm-node-glow" r="30" fill="url(#bootNodeGlow)"/>
+              <circle class="bm-node-ring" r="11.5"/>
+              <circle class="bm-node-core" r="4.2"/>
+            </g>
+            <g class="bm-node" transform="translate(206 250)">
+              <circle class="bm-node-pulse" r="16"/>
+              <circle class="bm-node-glow" r="30" fill="url(#bootNodeGlow)"/>
+              <circle class="bm-node-ring" r="11.5"/>
+              <circle class="bm-node-core" r="4.2"/>
+            </g>
+            <g class="bm-node" transform="translate(350 162)">
+              <circle class="bm-node-pulse" r="16"/>
+              <circle class="bm-node-glow" r="30" fill="url(#bootNodeGlow)"/>
+              <circle class="bm-node-ring" r="11.5"/>
+              <circle class="bm-node-core" r="4.2"/>
+            </g>
+            <g class="bm-node" transform="translate(508 96)">
+              <circle class="bm-node-pulse" r="16"/>
+              <circle class="bm-node-glow" r="30" fill="url(#bootNodeGlow)"/>
+              <circle class="bm-node-ring" r="11.5"/>
+              <circle class="bm-node-core" r="4.2"/>
+            </g>
+            <g class="bm-map-labels">
+              <text x="88" y="366" text-anchor="middle" class="bm-label">正门</text>
+              <text x="88" y="382" text-anchor="middle" class="bm-sub">GATE 00</text>
+              <text x="206" y="288" text-anchor="middle" class="bm-label">西操场</text>
+              <text x="206" y="304" text-anchor="middle" class="bm-sub">WEST FIELD</text>
+              <text x="350" y="200" text-anchor="middle" class="bm-label">图书馆前</text>
+              <text x="350" y="216" text-anchor="middle" class="bm-sub">LIBRARY</text>
+              <text x="508" y="134" text-anchor="middle" class="bm-label">学二食堂</text>
+              <text x="508" y="150" text-anchor="middle" class="bm-sub">CANTEEN</text>
+            </g>
+            <g class="bm-compass" transform="translate(566 342)">
+              <circle r="19"/>
+              <path d="M0 -14 L5 3 L0 0 L-5 3 Z"/>
+              <text x="0" y="-24" text-anchor="middle">N</text>
+            </g>
+          </svg>
+          <div class="boot-map-foot"><span>正门 → 西操场 → 图书馆前 → 学二食堂</span><span>932 × 628m</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="boot-scan" aria-hidden="true"></div>
+  </section>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hud hidden" aria-hidden="true">
+    <div class="speed-fx" id="speed-fx" aria-hidden="true"></div>
+    <header class="hud-top">
+      <div class="hud-brand">
+        <span class="brand-dot"></span>
+        <div>
+          <b>IRON HORSE-00</b>
+          <small>ARMED CAVALRY / 武装铁骑</small>
+        </div>
+      </div>
+      <div class="hud-objective">
+        <div class="objective-main">
+          <span class="kicker">任务目标</span>
+          <div class="objective-count"><b id="obj-count">0</b><span>/ 3</span></div>
+          <span id="obj-state" class="obj-chip">未启动</span>
+        </div>
+        <div class="objective-guide" id="objective-guide">
+          <span class="og-arrow" id="og-arrow">▲</span>
+          <span class="og-copy"><b id="og-title">下一目标 · 西操场</b><small id="og-sub">前往最近的应急电源</small></span>
+          <span class="og-dist" id="og-dist">--m</span>
+        </div>
+        <div class="node-pips">
+          <span class="node-pip" id="node-pip-west"><i></i>西操场</span>
+          <span class="node-pip" id="node-pip-library"><i></i>图书馆</span>
+          <span class="node-pip" id="node-pip-canteen"><i></i>学二食堂</span>
+        </div>
+        <div class="objective-steps" id="objective-steps">
+          <span data-step="1" class="cur">① 启动 3 处应急电源</span>
+          <span data-step="2">② 回正门 · 停稳按住 E 撤离</span>
+        </div>
+      </div>
+      <div class="hud-meta">
+        <div><span>得分</span><b id="hud-score">000000</b></div>
+        <div><span>用时</span><b id="hud-time">00:00</b></div>
+      </div>
+  </header>
+
+  <div id="boss-panel" class="boss-panel hidden" aria-live="polite">
+    <div class="boss-head"><span class="boss-name" id="boss-name">红方 · 装甲指挥车</span><span class="boss-hp-text" id="boss-hp-text">900 / 900</span></div>
+    <div class="boss-hp"><i id="boss-hp-fill"></i></div>
+    <div class="boss-meta"><span class="boss-timer" id="boss-timer">到达正门开启撤离窗口</span><span class="boss-sub" id="boss-sub">击毁指挥车可获得额外分数</span></div>
+  </div>
+
+  <div class="kill-feed" id="kill-feed" aria-live="polite"></div>
+
+    <aside class="hud-left">
+      <div class="readout-block">
+        <span class="k">区域</span>
+        <b id="hud-location">校门内侧</b>
+      </div>
+      <div class="readout-block">
+        <span class="k">校园地标</span>
+        <b id="hud-landmarks">0 <small>/ 44</small></b>
+      </div>
+      <div class="readout-block">
+        <span class="k">骑行状态</span>
+        <b id="hud-band">骑行中</b>
+        <small id="hud-band-hint">W 油门 · A/D 转向</small>
+      </div>
+    </aside>
+
+    <div class="flight-cluster">
+      <div class="cluster-head">
+        <span class="cluster-title"><i></i>H-00 <em>//</em> SYSTEMS</span>
+        <span class="cluster-state" id="hud-cluster-state" data-state="ONLINE">ONLINE</span>
+      </div>
+      <div class="flight-row">
+        <span>SPD</span><b id="hud-speed">0</b><small>km/h</small>
+        <div class="speed-track"><i id="hud-speed-fill"></i></div>
+      </div>
+      <div class="ammo-row" id="ammo-row">
+        <span class="ammo-tag" id="ammo-tag">M4A1</span>
+        <span class="ammo-num"><b id="hud-ammo">30</b><small>/ <span id="hud-reserve">60</span></small></span>
+        <div class="ammo-pips" id="ammo-pips" aria-hidden="true"></div>
+        <div class="mag-track"><i id="hud-mag-fill"></i></div>
+        <div class="ammo-bar"><i id="hud-reload"></i></div>
+      </div>
+      <div class="meter-grid">
+      <div class="meter-row hp">
+        <div class="ring"><i id="hud-health"></i></div>
+        <div class="meter-copy"><em>HP</em><b id="hud-health-val">100</b><span>生命</span></div>
+      </div>
+      <div class="meter-row energy">
+        <div class="ring"><i id="hud-energy"></i></div>
+        <div class="meter-copy"><em>NOS</em><b id="hud-energy-val">100</b><span>氮气</span></div>
+      </div>
+      <div class="meter-row heat">
+        <div class="ring"><i id="hud-heat"></i></div>
+        <div class="meter-copy"><em>HEAT</em><b id="hud-heat-val">0</b><span>枪温</span></div>
+      </div>
+      </div>
+    </div>
+
+    <div class="crosshair-wrap">
+      <div class="style-ring" id="style-ring"></div>
+      <div class="crosshair" id="crosshair">
+        <i class="ch ch-t"></i>
+        <i class="ch ch-r"></i>
+        <i class="ch ch-b"></i>
+        <i class="ch ch-l"></i>
+        <i class="ch-dot"></i>
+        <i class="hitmarker" id="hitmarker"></i>
+      </div>
+      <div class="overdrive-tag hidden" id="overdrive-tag">NITRO <b id="overdrive-time">6.0</b></div>
+      <div class="style-label"><span>氮气</span><b id="style-pct">0%</b></div>
+      <div class="weapon-state hidden" id="weapon-state" role="status">
+        <i class="ws-led" aria-hidden="true"></i>
+        <div class="ws-copy">
+          <b id="weapon-state-title">枪温过热</b>
+          <small id="weapon-state-sub">强制冷却</small>
+        </div>
+        <i class="ws-bar" aria-hidden="true"><em id="weapon-state-fill"></em></i>
+      </div>
+      <div class="hurt-dirs" id="hurt-dirs" aria-hidden="true"></div>
+    </div>
+
+    <div class="danger-label hidden" id="danger-label"><span>火力锁定</span><i></i></div>
+
+    <div class="damage-layer" id="damage-layer" aria-hidden="true"></div>
+
+    <div class="interact-prompt hidden" id="interact-prompt">
+      <span class="prompt-key" id="prompt-key">E</span>
+      <div class="prompt-copy">
+        <b id="prompt-text">按住启动节点</b>
+        <small id="prompt-sub">停车后按住</small>
+      </div>
+      <div class="prompt-progress"><i id="prompt-progress"></i></div>
+    </div>
+
+    <div id="radio-panel" class="radio-panel hidden" aria-live="polite">
+      <div class="radio-head"><i></i><span>TAC-1 / 联合指挥部</span></div>
+      <p id="radio-text"></p>
+    </div>
+
+    <div class="minimap-panel" id="minimap-panel" role="button" tabindex="0" title="打开 3D 俯视全图（M）">
+      <div class="minimap-head">
+        <span class="minimap-title"><i></i>STDU <em>/</em> TACTICAL MAP</span>
+        <span class="minimap-tools"><span id="minimap-north">N ↑</span><button id="btn-map-open" type="button" title="打开 3D 俯视全图（M）">全图 M ⤢</button></span>
+      </div>
+      <div class="minimap-frame">
+        <canvas id="minimap" width="420" height="300" aria-label="校园小地图"></canvas>
+      </div>
+      <div class="minimap-legend" aria-hidden="true">
+        <span><i class="map-key player"></i>铁骑</span>
+        <span><i class="map-key hostile"></i>红方佣兵</span>
+        <span><i class="map-key node"></i>应急电源</span>
+        <span><i class="map-key gate"></i>撤离点</span>
+      </div>
+      <div class="minimap-readout"><span id="minimap-coords">X -200 / Z 195</span><span id="minimap-zcount">HOSTILES 0</span></div>
+    </div>
+
+    <button id="btn-keyguide-hud" class="hud-help-btn" type="button" title="打开键位速查（H）" aria-label="打开键位速查（H）">
+      <span class="hh-mark" aria-hidden="true">?</span>
+      <span class="hh-copy"><b>键位</b><small><kbd>H</kbd></small></span>
+    </button>
+
+    <div class="control-hint" id="control-hint">
+      <kbd>W</kbd><kbd>S</kbd> 油门/刹车 <span>·</span>
+      <kbd>A</kbd><kbd>D</kbd> 转向 <span>·</span>
+      <kbd>鼠标</kbd> 转向/瞄准 <span>·</span>
+      <kbd>Shift</kbd> 冲刺 <span>·</span>
+      <kbd>Space</kbd> 手刹 <span>·</span>
+      <kbd>左键</kbd> 开火 / 挥刀 <span>·</span>
+      <kbd>V</kbd> 瞄准镜 <span>·</span>
+      <kbd>X</kbd> 火箭 <span>·</span>
+      <kbd>R</kbd> 换弹 <span>·</span>
+      <kbd>Q</kbd> 氮气 <span>·</span>
+      <kbd>F</kbd> 第一人称 <span>·</span>
+      <kbd>G</kbd> 下车 / 上车 <span>·</span>
+      <kbd>Z</kbd> 步战换刀 <span>·</span>
+      <kbd>E</kbd> 交互
+    </div>
+
+    <div class="intro-card hidden" id="intro-card" aria-live="polite">
+      <p class="intro-eyebrow">SHIJIAZHUANG TIEDAO UNIVERSITY</p>
+      <h2>石家庄铁道大学</h2>
+      <p class="intro-sub">本部校区 · 铁大铁骑</p>
+      <p class="intro-hint">红方尚未发现你 · 沿地面箭头穿过正门进入校园</p>
+    </div>
+    <div class="tutorial-coach hidden" id="tutorial-coach" role="status" aria-live="polite">
+      <div class="tut-top"><span class="tut-badge"><i></i>新手引导</span><span class="tut-step" id="tut-step">01 / 04</span></div>
+      <div class="tut-main">
+        <div class="tut-keys" id="tut-keys"><kbd>W</kbd><kbd>鼠标</kbd></div>
+        <div class="tut-copy"><b id="tut-title">按住 W 前进，穿过校门</b><span id="tut-desc">沿地面箭头进入校园 · 鼠标控制方向</span></div>
+        <button class="tut-skip" id="tut-skip" type="button">跳过 <kbd>K</kbd></button>
+      </div>
+      <div class="tut-dots" id="tut-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="markers" id="markers" aria-hidden="true"></div>
+    <div class="banner-layer" id="banner-layer" aria-live="polite"></div>
+  </div>
+
+  <!-- ================= M4A1 SCOPE ================= -->
+  <div id="scope-overlay" class="scope-overlay hidden" aria-hidden="true">
+    <div class="scope-lens">
+      <div class="scope-reticle">
+        <i class="sr sr-h"></i>
+        <i class="sr sr-v"></i>
+        <i class="sr sr-dot"></i>
+        <i class="sr sr-ticks"></i>
+      </div>
+      <div class="scope-breath" id="scope-breath"><span>屏息 C</span><i><b id="scope-breath-fill"></b></i></div>
+    </div>
+  </div>
+
+  <!-- ================= CAMPUS TOUR / PHOTO MODE ================= -->
+  <section id="tour-screen" class="tour-overlay hidden" aria-label="校园巡览与拍照模式">
+    <div class="tour-card">
+      <p class="eyebrow">CAMPUS TOUR / PHOTO MODE</p>
+      <h2>校园巡览</h2>
+      <p>无战斗 · 自由骑行写实校园</p>
+      <div class="tour-keys">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 骑行</span>
+        <span><kbd>Shift</kbd> 冲刺</span>
+        <span><kbd>1</kbd> 夜 / <kbd>2</kbd> 昏 / <kbd>3</kbd> 昼</span>
+        <span><kbd>[</kbd><kbd>]</kbd> 微调日照</span>
+        <span><kbd>H</kbd> 隐藏界面拍照</span>
+        <span><kbd>Esc</kbd> 返回主菜单</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FULL 3D MAP ================= -->
+  <section id="tacmap" class="tacmap hidden" aria-label="校园战术地图俯视 3D 全图">
+    <canvas id="tacmap-markers" class="tacmap-markers" aria-hidden="true"></canvas>
+    <header class="tacmap-head">
+      <div class="tacmap-title">
+        <p class="eyebrow">ORBITAL / CAMPUS VIEW</p>
+        <h2>校园战术地图</h2>
+        <p id="tacmap-sub">实景俯视 3D · 拖动旋转 · 滚轮缩放</p>
+      </div>
+      <div class="tacmap-actions">
+        <button id="tacmap-zoom-out" class="tacmap-btn" type="button" aria-label="缩小地图">−</button>
+        <button id="tacmap-zoom-in" class="tacmap-btn" type="button" aria-label="放大地图">＋</button>
+        <button id="tacmap-reset" class="tacmap-btn wide" type="button">重置视角</button>
+        <button id="tacmap-close" class="tacmap-btn wide primary" type="button">返回骑行 <kbd>Esc</kbd></button>
+      </div>
+    </header>
+    <footer class="tacmap-foot">
+      <div class="tacmap-legend">
+        <span><i class="lg player"></i>铁骑-00</span>
+        <span><i class="lg node"></i>应急电源</span>
+        <span><i class="lg hostile"></i>红方佣兵</span>
+        <span><i class="lg gate"></i>校门撤离点</span>
+      </div>
+      <div class="tacmap-keys"><kbd>拖动</kbd> 旋转 · <kbd>滚轮</kbd> 缩放 · <kbd>M</kbd> / <kbd>Esc</kbd> 关闭</div>
+    </footer>
+  </section>
+
+  <!-- ================= 3DGS AERIAL TOUR ================= -->
+  <section id="splat-tour-screen" class="splat-tour-overlay hidden" aria-label="3DGS 实景航拍游览">
+    <div class="st-pins" id="splat-tour-pins">
+      <button class="st-pin" type="button" data-tour-spot="west" data-x="-415" data-y="8" data-z="-43"><i></i><span>西操场</span></button>
+      <button class="st-pin" type="button" data-tour-spot="lib" data-x="-187" data-y="22" data-z="20"><i></i><span>图书馆</span></button>
+      <button class="st-pin" type="button" data-tour-spot="canteen" data-x="281" data-y="14" data-z="-18"><i></i><span>学二食堂</span></button>
+      <button class="st-pin" type="button" data-tour-spot="gate" data-x="-167" data-y="10" data-z="217"><i></i><span>正门</span></button>
+      <button class="st-pin" type="button" data-tour-spot="teach" data-x="-120" data-y="20" data-z="-70"><i></i><span>教学楼群</span></button>
+    </div>
+    <header class="st-top">
+      <div>
+        <p class="eyebrow">3DGS / AERIAL CAMPUS VIEW</p>
+        <h2>实景航拍 · 校园游览</h2>
+        <p class="st-sub">石家庄铁道大学校本部 · 300 万高斯点实景模型</p>
+      </div>
+      <div class="st-top-actions">
+        <button id="splat-tour-auto" class="btn st-auto is-on" type="button" aria-pressed="true">自动巡航：开</button>
+        <button id="splat-tour-exit" class="btn" type="button">返回大厅 <kbd>Esc</kbd></button>
+      </div>
+    </header>
+    <footer class="st-bottom">
+      <div class="st-spots" role="group" aria-label="景点视角">
+        <button class="st-spot is-active" type="button" data-tour-spot="overview">校园全景</button>
+        <button class="st-spot" type="button" data-tour-spot="west">西操场</button>
+        <button class="st-spot" type="button" data-tour-spot="lib">图书馆</button>
+        <button class="st-spot" type="button" data-tour-spot="canteen">学二食堂</button>
+        <button class="st-spot" type="button" data-tour-spot="gate">正门</button>
+        <button class="st-spot" type="button" data-tour-spot="teach">教学楼群</button>
+      </div>
+      <div class="st-footrow">
+        <span class="st-badge">GAUSSIAN SPLATTING · 300 万高斯点</span>
+        <span class="st-hint"><kbd>左键拖拽</kbd> 旋转 · <kbd>右键 / Shift+左键</kbd> 平移 · <kbd>滚轮</kbd> 缩放 · <kbd>空格</kbd> 自动巡航 · <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> 昼/昏/夜 · <kbd>Esc</kbd> 返回</span>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ================= START ================= -->
+  <section id="start-screen" class="overlay start hidden">
+    <div class="start-aurora" aria-hidden="true"></div>
+    <header class="start-top">
+      <div class="start-brand">
+        <span class="start-badge" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.4" fill="rgba(7,15,24,0.78)" stroke="rgba(255,178,98,0.9)" stroke-width="1.4"/><circle cx="20" cy="20" r="14.2" fill="none" stroke="rgba(255,178,98,0.38)" stroke-width="0.8"/><text x="20" y="24.4" text-anchor="middle" font-size="9.4" font-weight="700" letter-spacing="0.5" fill="#ffe4c2" font-family="inherit">铁大</text></svg>
+        </span>
+        <span class="start-tag">石家庄铁道大学本部校区</span>
+        <span class="start-status"><i></i>持续完善中</span>
+      </div>
+      <div class="menu-film" id="menu-film" aria-live="off">
+        <button class="menu-film-nav prev" id="menu-film-prev" type="button" aria-label="上一个校园镜头" title="上一个镜头 [">‹</button>
+        <div class="menu-film-copy">
+          <small>校园巡礼</small>
+          <b id="menu-film-label">正门 · 主入口</b>
+        </div>
+        <span id="menu-film-index">01 / 05</span>
+        <button class="menu-film-nav next" id="menu-film-next" type="button" aria-label="下一个校园镜头" title="下一个镜头 ]">›</button>
+        <div class="menu-film-steps" id="menu-film-steps" aria-label="切换校园巡礼镜头"></div>
+      </div>
+      <span class="start-tag right">CAMPUS CAVALRY PROTOCOL / v1.40</span>
+    </header>
+    <div class="start-main">
+      <div class="start-copy">
+        <h1>铁大<span>铁骑</span></h1>
+        <p class="start-sub">校园红蓝对抗 · 地面骑行作战</p>
+        <p class="start-lead">穿过校门，启动三处应急电源，打开撤离通道。</p>
+        <div class="start-difficulty" id="start-difficulty" role="radiogroup" aria-label="战斗难度" aria-describedby="start-difficulty-desc">
+          <span class="sd-kicker">难度 <em>DIFFICULTY</em></span>
+          <div class="sd-options">
+            <button class="sd-opt" type="button" role="radio" aria-checked="false" tabindex="-1" data-difficulty="recruit" title="敌人伤害 ×0.6 · 驻军更少 · 命中率更低 · 回血更宽裕">新兵<small>轻松</small></button>
+            <button class="sd-opt is-active" type="button" role="radio" aria-checked="true" tabindex="0" data-difficulty="veteran" title="标准伤害与增援 · 标准命中与回血">老兵<small>标准</small></button>
+            <button class="sd-opt" type="button" role="radio" aria-checked="false" tabindex="-1" data-difficulty="nightmare" title="敌人伤害 ×1.2 · 驻军更多 · 命中更准 · 回血更少">噩梦<small>硬核</small></button>
+          </div>
+          <p class="sd-desc" id="start-difficulty-desc" aria-live="polite">标准伤害与驻军 · 标准命中与回血</p>
+        </div>
+        <div class="start-actions">
+          <button id="btn-start" class="btn btn-primary start-cta" type="button">
+            <span class="cta-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 5.5 19 12 8 18.5Z" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span class="cta-copy"><b>发动引擎</b></span>
+            <span class="cta-key" aria-hidden="true">ENTER →</span>
+          </button>
+        </div>
+        <p class="start-touch-note">本作需要键盘与鼠标操作，建议在桌面浏览器（Chrome / Edge）中游玩。</p>
+      </div>
+      <aside class="start-brief lobby-panel" aria-label="大厅信息">
+        <div class="lobby-tabs" role="tablist" aria-label="大厅信息">
+          <button class="lobby-tab active" id="lobby-tab-about" type="button" role="tab" aria-selected="true" aria-controls="lobby-panel-about" data-lobby-tab="about">关于这张地图</button>
+          <button class="lobby-tab" id="lobby-tab-brief" type="button" role="tab" aria-selected="false" aria-controls="lobby-panel-brief" data-lobby-tab="brief" tabindex="-1">任务简报</button>
+        </div>
+
+        <div class="lobby-tab-panel" id="lobby-panel-about" role="tabpanel" aria-labelledby="lobby-tab-about">
+          <h2>这张地图，<br>是我们自己的校园。</h2>
+          <p>把每天路过的教学楼、操场、图书馆和食堂变成战场——在熟悉的校园里打一局枪战，也让更多人看见我们自己的学校。</p>
+          <p>对刚入学的新生来说，它也是一张能边玩边认路的地图：跟着任务路线跑过西操场、图书馆前和学二食堂，更快认得校本部的建筑与道路。</p>
+          <div class="lobby-stats">
+            <div><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20.5V7.5l7-3.5v16.5M11 20.5V10l9-2.5v13M3 20.5h18"/><path d="M6.8 9h2.4M6.8 12h2.4M6.8 15h2.4M14 11.5h3M14 14.5h3M14 17.5h3"/></svg></i><b>114</b><span>校园建筑</span></div>
+            <div><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s6.5-5.6 6.5-10.6a6.5 6.5 0 0 0-13 0C5.5 15.4 12 21 12 21Z"/><circle cx="12" cy="10.2" r="2.4"/></svg></i><b>932×628m</b><span>校区范围</span></div>
+            <div><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 17 10h-2.6l3.6 5.4H6L9.6 10H7Z"/><path d="M12 15.4v5.4M9.2 20.8h5.6"/></svg></i><b>255</b><span>乔木植被</span></div>
+          </div>
+        </div>
+
+        <div class="lobby-tab-panel hidden" id="lobby-panel-brief" role="tabpanel" aria-labelledby="lobby-tab-brief" hidden>
+          <div class="brief-head"><span>MISSION BRIEF</span><b>01 / 撤离</b></div>
+          <div class="brief-line"><span>开局</span><b>落点正门外，红方尚未发现你；沿地面箭头穿过校门</b></div>
+          <div class="brief-line"><span>目标</span><b>启动西操场、图书馆前、学二食堂三处应急电源</b></div>
+          <div class="brief-line"><span>撤离</span><b>全部上线后突围倒计时立即开始：75 秒内骑回正门</b></div>
+          <div class="brief-line"><span>终局</span><b>红方装甲指挥车会出动；清掉它可得高额分数</b></div>
+          <div class="brief-line"><span>威胁</span><b>红方枪手会中距离架枪射击，停车前先清场</b></div>
+          <div class="brief-line"><span>自由</span><b>全校园骑行，顺序任意，不封场</b></div>
+          <div class="brief-legend">
+            <span><i class="lg-dot gold"></i>铁骑 / 节点</span>
+            <span><i class="lg-dot cyan"></i>应急电源</span>
+            <span><i class="lg-dot red"></i>火力锁定</span>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="start-secondary" aria-label="其他入口">
+      <button id="btn-tutorial" class="btn btn-guide action-tile" type="button" title="从校门、开火、启动应急电源到撤离">
+        <span class="act-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4.5 5.5A2.5 2.5 0 0 1 7 8v11.5H5.5A2 2 0 0 0 4.5 21"/><path d="M4.5 5.5A2.5 2.5 0 0 1 7 3h5.5v15.5H7"/><path d="M19.5 5.5A2.5 2.5 0 0 0 17 8v11.5h1.5a2 2 0 0 1 1 2"/><path d="M19.5 5.5A2.5 2.5 0 0 0 17 3h-5.5v15.5H17"/></svg>
+        </span>
+        <span class="act-text"><span class="act-head"><em class="act-no">01</em><span class="act-label">新手引导</span></span><small class="act-sub">快速上手指南</small></span>
+      </button>
+      <button id="btn-tour" class="btn action-tile" type="button" title="乘坐校园巡礼镜头游览校园">
+        <span class="act-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13M15 6.5v13"/></svg>
+        </span>
+        <span class="act-text"><span class="act-head"><em class="act-no">02</em><span class="act-label">校园巡览</span></span><small class="act-sub">熟悉地形路线</small></span><kbd class="act-key">T</kbd>
+      </button>
+      <button id="btn-splat-tour" class="btn btn-splat-tour action-tile" type="button" title="3DGS 实景航拍游览">
+        <span class="act-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11 5.6 7.6M15 11l3.4-3.4M9 13l-3.4 3.4M15 13l3.4 3.4"/><circle cx="4.6" cy="6.6" r="1.7"/><circle cx="19.4" cy="6.6" r="1.7"/><circle cx="4.6" cy="17.4" r="1.7"/><circle cx="19.4" cy="17.4" r="1.7"/></svg>
+        </span>
+        <span class="act-text"><span class="act-head"><em class="act-no">03</em><span class="act-label">实景航拍</span></span><small class="act-sub">高精度实景展示</small></span>
+      </button>
+      <button id="btn-howto" class="btn action-tile" type="button" title="查看完整键位与骑行操作">
+        <span class="act-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg>
+        </span>
+        <span class="act-text"><span class="act-head"><em class="act-no">04</em><span class="act-label">操作说明</span></span><small class="act-sub">键位与机制介绍</small></span><kbd class="act-key">H</kbd>
+      </button>
+      <button id="btn-settings-start" class="btn action-tile" type="button" title="灵敏度、画质、音效与光影预设">
+        <span class="act-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3.2"/><circle cx="18" cy="6.5" r="3.2"/><path d="M9.2 12h2.3M13.5 6.5H9.2M14.8 8.6 10.4 16.5M6 15.2v5.3M18 9.7v11"/></svg>
+        </span>
+        <span class="act-text"><span class="act-head"><em class="act-no">05</em><span class="act-label">骑行设置</span></span><small class="act-sub">载具与参数调整</small></span>
+      </button>
+    </div>
+    <div class="start-keys" aria-label="常用操作">
+      <span><kbd>V</kbd>瞄准镜</span>
+      <span><kbd>C</kbd>屏息</span>
+      <span><kbd>X</kbd>车载火箭</span>
+      <span><kbd>E</kbd>停车交互</span>
+      <span><kbd>F</kbd>第一人称</span>
+      <span><kbd>M</kbd>校园全图</span>
+    </div>
+    <footer class="start-foot">
+      <span>学生自研校园项目 · 非官方测绘成果 · 建筑轮廓 © OpenStreetMap contributors · 卫星影像 © Esri, Maxar, Earthstar Geographics</span>
+    </footer>
+  </section>
+
+  <!-- ================= PAUSE ================= -->
+  <section id="pause-screen" class="overlay modal hidden">
+    <div class="modal-card narrow">
+      <header class="modal-head">
+        <div><p class="eyebrow">SYSTEM HOLD</p><h2>引擎待机</h2></div>
+        <span class="modal-code">PAUSE / 00</span>
+      </header>
+      <p class="modal-desc">引擎已挂起。当前节点进度与已启动的电源保持不变。</p>
+      <div id="pause-build" class="build-summary"></div>
+  <div class="modal-actions">
+  <button id="btn-resume" class="btn btn-primary" type="button">继续任务</button>
+  <button id="btn-pause-keyguide" class="btn" type="button" aria-keyshortcuts="H">键位说明 <kbd>H</kbd></button>
+  <button id="btn-pause-map" class="btn" type="button">校园全图</button>
+        <button id="btn-pause-settings" class="btn" type="button">骑行设置</button>
+        <button id="btn-pause-restart" class="btn" type="button">整局重开</button>
+        <button id="btn-pause-menu" class="btn ghost" type="button">返回主菜单</button>
+      </div>
+      <p class="modal-foot" id="pause-hint">点击“继续任务”会重新锁定鼠标。</p>
+    </div>
+  </section>
+
+  <!-- ================= FAIL ================= -->
+  <section id="fail-screen" class="overlay modal hidden">
+    <div class="modal-card narrow danger">
+      <header class="modal-head">
+        <div><p class="eyebrow danger">SIGNAL LOST</p><h2>被击倒 · 任务失败</h2></div>
+        <span class="modal-code">KIA / GUNFIRE</span>
+      </header>
+      <p class="modal-desc" id="fail-reason">红方火力击倒了骑手，任务中断。下一次，先清掉停车点周围的枪手；保持横向移动也能让他们的射击更难命中。</p>
+      <div class="stat-grid">
+        <div><span>用时</span><b id="fail-time">00:00</b></div>
+        <div><span>击杀</span><b id="fail-kills">0</b></div>
+        <div><span>节点</span><b id="fail-nodes">0 / 3</b></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-retry-checkpoint" class="btn btn-primary" type="button">从最近节点重试</button>
+        <button id="btn-retry-full" class="btn" type="button">整局重开</button>
+      </div>
+      <p class="modal-foot">检查点重试保留已启动的节点，分数清零。没有已启动节点时从校门重开。</p>
+    </div>
+  </section>
+
+  <!-- ================= RESULT ================= -->
+  <section id="result-screen" class="overlay modal hidden">
+    <div class="modal-card result-card">
+      <header class="modal-head">
+        <div><p class="eyebrow">MISSION COMPLETE</p><h2>撤离成功</h2></div>
+        <span class="modal-code">STDU / EXTRACTED</span>
+      </header>
+      <div class="result-hero">
+        <div class="rank-display">
+          <span class="rank-kicker">评级</span>
+          <b id="result-rank">A</b>
+          <span id="result-title">铁骑王牌</span>
+        </div>
+        <div class="result-score">
+          <span>最终得分</span>
+          <b id="result-score">000000</b>
+          <small id="result-best">本地最佳 —</small>
+        </div>
+      </div>
+      <div class="stat-grid six">
+        <div><span>用时</span><b id="result-time">00:00</b></div>
+        <div><span>击杀</span><b id="result-kills">0</b></div>
+        <div><span>爆头</span><b id="result-headshots">0</b></div>
+        <div><span>命中率</span><b id="result-accuracy">0%</b></div>
+        <div><span>最高连杀</span><b id="result-combo">0</b></div>
+        <div><span>校园地标</span><b id="result-landmarks">0 / 44</b></div>
+      </div>
+      <div class="result-report">
+        <div><span>本局路线</span><b id="result-route">—</b></div>
+        <div><span>本局构筑</span><b id="result-build">—</b></div>
+        <div><span>节点重试</span><b id="result-deaths">0</b></div>
+      </div>
+      <p class="result-note" id="result-note">撤离点已确认，任务链路关闭。</p>
+      <div class="modal-actions">
+        <button id="btn-again" class="btn btn-primary" type="button">再来一局</button>
+        <button id="btn-menu" class="btn" type="button">返回主菜单</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HOWTO ================= -->
+  <section id="howto-screen" class="overlay modal hidden">
+    <div class="modal-card">
+      <header class="modal-head">
+        <div><p class="eyebrow">RIDER MANUAL</p><h2>操作说明</h2></div>
+        <button class="icon-btn" data-close="howto-screen" type="button" aria-label="关闭操作说明">×</button>
+      </header>
+    <div class="howto-grid">
+      <div class="howto-block quick">
+        <h3>最快上手</h3>
+        <p><b>①</b> 按住 <kbd>W</kbd> 穿过正门；<b>②</b> 鼠标瞄准，按住左键开火；<b>③</b> 看到电源标记后减速停稳，按住 <kbd>E</kbd> 启动；<b>④</b> 三处电源完成后回正门，停稳按住 <kbd>E</kbd> 撤离。按 <kbd>F</kbd> 切换第一/第三人称，按 <kbd>M</kbd> 看校园全图，按 <kbd>V</kbd> 开镜。</p>
+      </div>
+      <div class="howto-block">
+          <h3>骑行</h3>
+          <p><kbd>W</kbd> 油门，<kbd>S</kbd> 刹车/倒车，<kbd>A</kbd><kbd>D</kbd> 转向，<kbd>Space</kbd> 手刹，<kbd>Shift</kbd> 冲刺。鼠标同时控制视角、瞄准和车头方向，松开油门会自然滑行减速。</p>
+        </div>
+        <div class="howto-block">
+          <h3>火力</h3>
+          <p><kbd>鼠标左键</kbd> M4A1 步枪（30 发弹匣，<kbd>R</kbd> 换弹，连射会过热并上跳），<b>按住 <kbd>V</kbd></b> 使用 3× 瞄准镜（视野放大、后坐降低，车速越快镜内晃动越明显；浏览器右键手势容易误触，开镜键已从鼠标右键改为 <kbd>V</kbd>，可在设置中重绑定），<kbd>X</kbd> 车载火箭（清群、击退），<kbd>Q</kbd> 氮气槽满后启动 6 秒氮气过载。</p>
+        </div>
+        <div class="howto-block">
+          <h3>应急节点</h3>
+          <p>骑到节点附近，<b>把车速降到 5km/h 以下</b>，按住 <kbd>E</kbd> 两秒。停车互动时仍可开火；松开或重新加速会回退进度。启动后会暂停并弹出 <b>三选一模块卡</b>，按 <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>、方向键 + <kbd>Enter</kbd> 或点击卡片选择，随后恢复战斗。三处节点增援不同：西操场突击手合围、图书馆双狙击手、学二食堂有骑手伏击。</p>
+        </div>
+        <div class="howto-block">
+          <h3>交火与生命</h3>
+          <p>红方佣兵会在 20–40m 内瞄准并点射。HUD 出现「火力锁定」时，保持横向移动；骑手有 100 点生命，脱战 5 秒后缓慢恢复。停车交互前先清场。</p>
+        </div>
+        <div class="howto-block">
+          <h3>速度与停放</h3>
+          <p>巡航约 50km/h，冲刺约 79km/h。高速骑行时氮气槽会持续充能；停车才能启动节点或撤离，红方增援会趁机压上来。</p>
+        </div>
+        <div class="howto-block">
+          <h3>撤离</h3>
+          <p>启动三个节点后，<b>突围倒计时（75 秒）立即开始</b>，同时红方装甲指挥车出动。在倒计时内骑回校门：停稳后按住 <kbd>E</kbd> 1.5 秒撤离，<b>途中受击会打断读条</b>——先清场或卡炮击间隙再交互。击毁指挥车可得 2500 分和 40 发备弹，但并非必须。倒计时归零任务失败。</p>
+        </div>
+      </div>
+      <footer class="modal-foot">按 <kbd>Esc</kbd> 暂停。游戏中按 <kbd>H</kbd> 随时打开键位速查。按 <kbd>M</kbd> / <kbd>Tab</kbd> 打开 3D 俯视全图；暂停菜单中可点击“校园全图”。</footer>
+    </div>
+  </section>
+
+  <!-- ================= KEY GUIDE ================= -->
+  <section id="keyguide-screen" class="overlay modal keyguide-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="keyguide-title">
+    <div class="modal-card keyguide-card">
+      <header class="modal-head">
+        <div><p class="eyebrow">FIELD MANUAL / QUICK REFERENCE</p><h2 id="keyguide-title">键位速查</h2></div>
+        <button class="icon-btn" id="btn-keyguide-close" type="button" aria-label="关闭键位速查">×</button>
+      </header>
+      <p class="keyguide-lead">游戏已暂停。这里会显示当前生效的按键；按 <kbd>H</kbd> 可随时打开本面板。</p>
+      <div class="keyguide-grid" id="keyguide-grid"></div>
+      <p class="keyguide-note">停稳（车速 &lt; 5 km/h）后按住交互键启动电源或撤离；开镜时按住屏息键稳定准星。<br>鼠标开火、<kbd>M</kbd> / <kbd>Tab</kbd> 校园全图、<kbd>H</kbd> 键位面板与 <kbd>Esc</kbd> 暂停为固定键；其余动作可在「骑行设置」中重新绑定。</p>
+      <footer class="keyguide-foot">
+        <span id="keyguide-return">H / × 返回骑行 · Esc 暂停</span>
+        <button id="btn-keyguide-resume" class="btn btn-primary" type="button">继续骑行</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= NODE UPGRADE ================= -->
+  <section id="upgrade-screen" class="overlay modal upgrade-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-title">
+    <div class="modal-card upgrade-modal">
+      <header class="modal-head">
+        <div><p class="eyebrow">NODE MODULE / CHOOSE ONE</p><h2 id="upgrade-title">选择一项节点模块</h2></div>
+        <span class="upgrade-hint">1 / 2 / 3 · ←/→ + Enter · 点击卡片</span>
+      </header>
+      <div id="upgrade-owned" class="build-summary upgrade-owned"></div>
+      <div id="upgrade-intel" class="upgrade-intel hidden"></div>
+      <div class="upgrade-cards" id="upgrade-cards"></div>
+      <p class="upgrade-note">三处节点各提供一次三选一；选择后立刻恢复战斗。同一局中已获得的模块不会重复出现。</p>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="settings-screen" class="overlay modal hidden">
+    <div class="modal-card">
+      <header class="modal-head">
+        <div><p class="eyebrow">RIDE CONFIGURATION</p><h2>骑行设置</h2></div>
+        <button class="icon-btn" data-close="settings-screen" type="button" aria-label="关闭设置">×</button>
+      </header>
+      <div class="settings-grid">
+        <div class="preset-row">
+          <span>光影预设</span>
+          <div class="art-presets" role="group" aria-label="光影预设">
+            <button type="button" class="art-preset" data-art-preset="noon" aria-pressed="false"><b>正午</b><small>HIGH NOON</small></button>
+            <button type="button" class="art-preset" data-art-preset="dusk" aria-pressed="false"><b>黄昏</b><small>GOLDEN HOUR</small></button>
+            <button type="button" class="art-preset" data-art-preset="night" aria-pressed="false"><b>夜间</b><small>NIGHT OPS</small></button>
+          </div>
+        </div>
+        <label class="range-row">
+          <span>鼠标灵敏度</span>
+          <input id="set-sensitivity" type="range" min="0.3" max="2.5" step="0.05" value="1">
+          <output id="out-sensitivity">1.00×</output>
+        </label>
+        <label class="range-row">
+          <span>视场角 FOV</span>
+          <input id="set-fov" type="range" min="60" max="98" step="1" value="72">
+          <output id="out-fov">72°</output>
+        </label>
+        <label class="range-row">
+          <span>日照微调</span>
+          <input id="set-daylight" type="range" min="0" max="1" step="0.01" value="0.5">
+          <output id="out-daylight">黄昏 50%</output>
+        </label>
+        <label class="range-row">
+          <span>主音量</span>
+          <input id="set-volume" type="range" min="0" max="1" step="0.05" value="0.7">
+          <output id="out-volume">70%</output>
+        </label>
+        <label class="select-row">
+          <span>战斗难度</span>
+          <select id="set-difficulty">
+            <option value="recruit">新兵</option>
+            <option value="veteran" selected>老兵</option>
+            <option value="nightmare">噩梦</option>
+          </select>
+        </label>
+        <label class="select-row">
+          <span>天气</span>
+          <select id="set-weather">
+            <option value="clear">晴朗</option>
+            <option value="rain">小雨</option>
+            <option value="fog">薄雾</option>
+          </select>
+        </label>
+        <label class="toggle-row"><input id="set-invert-y" type="checkbox"><span>反转 Y 轴</span><i></i></label>
+        <label class="toggle-row"><input id="set-shake" type="checkbox" checked><span>镜头震动</span><i></i></label>
+        <label class="toggle-row"><input id="set-slowmo" type="checkbox" checked><span>慢动作特效</span><i></i></label>
+        <label class="toggle-row"><input id="set-mute" type="checkbox"><span>静音全部声音</span><i></i></label>
+      </div>
+      <div class="keymap-block">
+        <div class="keymap-head"><span>按键</span><small>点击按键后按下新键，再按 Esc 取消</small></div>
+        <div class="keymap-grid" id="keybind-grid"></div>
+        <button class="btn small" id="btn-key-reset" type="button">恢复默认按键</button>
+      </div>
+      <footer class="modal-actions split">
+        <button class="btn ghost" id="btn-settings-reset" type="button">恢复全部默认</button>
+        <button class="btn btn-primary" id="btn-settings-close" type="button">完成</button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= FATAL ================= -->
+  <section id="fatal-screen" class="overlay modal hidden">
+    <div class="modal-card narrow danger">
+      <header class="modal-head"><div><p class="eyebrow danger">SYSTEM FAULT</p><h2>铁骑启动失败</h2></div></header>
+      <p class="modal-desc" id="fatal-message">加载游戏时出现错误，请刷新页面重试。</p>
+      <footer class="modal-foot">建议使用支持 WebGL 的桌面 Chrome / Edge，并通过本地 http 服务器打开。</footer>
+    </div>
+  </section>
+
+  <noscript><div class="noscript">本游戏需要启用 JavaScript。</div></noscript>
+
+  <!-- 原写实沙盘的 UI（隐藏，仅保留 DOM 供场景脚本绑定） -->
+  <div id="legacy-campus-ui" hidden aria-hidden="true">
+
+  
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="labels" id="labels" aria-hidden="true"></div>
+
+  <header class="titleblock">
+    <div class="seal" aria-hidden="true">铁大</div>
+    <div class="tb-text">
+      <p class="eyebrow"><span id="meta-en">SHIJIAZHUANG TIEDAO UNIVERSITY</span><span class="sep">/</span><span>STDU · MAIN CAMPUS</span></p>
+      <h1 id="school-name">石家庄铁道大学</h1>
+      <p class="tb-sub"><span id="meta-title">校本部 · 写实三维沙盘</span><i></i><span id="meta-updated">2026-12</span><span class="tb-ver" id="meta-version">v1.0</span></p>
+    </div>
+  </header>
+
+  <div class="actions" role="toolbar" aria-label="视图与导出">
+    <div class="seg" role="group" aria-label="昼夜光照">
+      <button type="button" id="theme-day" aria-pressed="true" title="日间光照">昼</button>
+      <button type="button" id="theme-night" aria-pressed="false" title="夜间光照">夜</button>
+    </div>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" class="act explore-act" id="btn-explore" title="进入步行自由探索（F）" aria-label="进入步行自由探索">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="4.5" r="2"/><path d="m10 21 1.5-5.5-2.5-2.5 1-5 3 1 2 3 3 1"/><path d="m11.5 15.5 2 2 1 3.5"/></svg>
+      <span class="btn-label">自由探索</span>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" class="act" id="btn-png" title="导出当前视角为 2× 分辨率 PNG">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 11 4.5 4.5L16.5 11"/><path d="M5 19.5h14"/></svg>
+      <span class="btn-label">导出 PNG</span>
+    </button>
+    <button type="button" class="act" id="btn-stl" title="按 1:2500 导出可 3D 打印的 STL（底座 + 建筑）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5"/><path d="M12 12v9"/></svg>
+      <span class="btn-label">导出 STL</span>
+    </button>
+  </div>
+
+  <aside class="directory" id="directory" aria-label="建筑索引">
+    <button type="button" class="dir-head" id="dir-toggle" aria-expanded="true" aria-controls="dir-body">
+      <span class="dir-title">建筑索引 <span class="dir-count" id="dir-count">38 栋</span></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+    <div class="dir-body" id="dir-body">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <span class="sr-only">搜索建筑</span>
+        <input id="search-input" type="search" autocomplete="off" placeholder="搜索楼名、功能或类别…">
+      </label>
+      <div class="chips" id="chips" role="group" aria-label="按类别筛选"></div>
+      <ul class="dir-list" id="dir-list"></ul>
+      <p class="dir-empty" id="dir-empty" hidden>没有匹配的建筑，换个关键词或类别试试。</p>
+    </div>
+  </aside>
+
+  <div class="baseline">
+    <div class="compass" aria-hidden="true" title="指北针：随视角旋转">
+      <svg viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="21" fill="none" stroke="rgba(241,234,217,0.16)" stroke-width="1"/>
+        <g id="compass-needle" style="transform-origin:24px 24px">
+          <path d="M24 6 L28.5 24 L24 21 L19.5 24 Z" fill="#e0694c"/>
+          <path d="M24 42 L28.5 24 L24 27 L19.5 24 Z" fill="rgba(241,234,217,0.38)"/>
+          <text x="24" y="4.5" text-anchor="middle" font-size="5.5" font-family="monospace" fill="rgba(241,234,217,0.85)">N</text>
+        </g>
+      </svg>
+    </div>
+    <div class="hints">
+      <span class="hint">左键旋转 · Shift+左键 / 中键 / 方向键 平移 · 滚轮缩放</span>
+      <span class="hint"><kbd>R</kbd> 复位 · <kbd>+</kbd><kbd>-</kbd> 缩放 · <kbd>M</kbd> / <kbd>Esc</kbd> 关闭</span>
+    </div>
+  </div>
+
+  <div class="dock" role="toolbar" aria-label="模型视角控制">
+    <button type="button" id="btn-zoom-out" title="缩小（-）" aria-label="缩小">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/><path d="M8.5 11h5"/></svg>
+    </button>
+    <button type="button" id="btn-zoom-in" title="放大（+）" aria-label="放大">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/><path d="M8.5 11h5M11 8.5v5"/></svg>
+    </button>
+    <button type="button" id="btn-rot-left" title="向左旋转（Q）" aria-label="向左旋转">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10a8 8 0 1 1 2.2 6.2"/><path d="M4.5 5.5V10H9"/></svg>
+    </button>
+    <button type="button" id="btn-rot-right" title="向右旋转（E）" aria-label="向右旋转">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 10a8 8 0 1 0-2.2 6.2"/><path d="M19.5 5.5V10H15"/></svg>
+    </button>
+    <span class="divider" aria-hidden="true"></span>
+    <button type="button" id="btn-fit" title="复位视角（R）" aria-label="复位视角">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>
+    </button>
+    <button type="button" id="btn-top" title="俯视图（T）" aria-label="俯视图" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>
+    </button>
+    <button type="button" id="btn-mode" title="切换到卫星实景（V）" aria-label="切换到卫星实景" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.6 12s3.3-6 9.4-6 9.4 6 9.4 6-3.3 6-9.4 6-9.4-6-9.4-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+    </button>
+    <button type="button" id="btn-labels" title="显示 / 隐藏建筑标签（L）" aria-label="显示或隐藏建筑标签" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.6 6.6a1.5 1.5 0 0 1-2.1 0Z"/><circle cx="8.2" cy="8.2" r="1.3"/></svg>
+    </button>
+  </div>
+
+  <div class="explore-hud" id="explore-hud" hidden aria-live="polite">
+    <div class="explore-top">
+      <span class="explore-badge">FREE ROAM</span>
+      <strong id="explore-location">校园中轴</strong>
+      <span id="explore-progress">已发现 0 / 44</span>
+    </div>
+    <button type="button" class="explore-exit" id="explore-exit">退出探索</button>
+    <div class="explore-crosshair" aria-hidden="true"></div>
+    <div class="explore-minimap">
+      
+      <span class="explore-map-label">CAMPUS MAP</span>
+    </div>
+    <div class="explore-tip"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · 鼠标转动视角 · <kbd>Shift</kbd> 加速 · <kbd>Esc</kbd> 退出</div>
+  </div>
+
+  <aside class="info" id="info" aria-live="polite" aria-hidden="true">
+    <div class="info-top">
+      <p class="info-eyebrow"><span class="code" id="info-code">BUILDING</span><span id="info-en">TEACHING</span></p>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="chip-cat" id="info-cat">教学</span>
+        <button type="button" class="info-close" id="info-close" aria-label="关闭建筑详情">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <h2 id="info-name">基础教学楼</h2>
+    <p class="info-desc" id="info-desc"></p>
+    <div class="info-stats">
+      <div class="stat"><b id="info-floors">19<small>F</small></b><span>层数</span></div>
+      <div class="stat"><b id="info-height">76<small>m</small></b><span>建筑高度</span></div>
+      <div class="stat"><b id="info-area">—</b><span>占地面积</span></div>
+    </div>
+    <p class="info-facts" id="info-facts"></p>
+    <div class="info-tags" id="info-tags"></div>
+    <button type="button" class="info-locate" id="info-locate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
+      在图中居中
+    </button>
+  </aside>
+
+  <div class="credit"><b>建筑轮廓 © OpenStreetMap contributors</b><br>卫星影像 © Esri, Maxar, Earthstar Geographics</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="loading" id="loading">
+    <div class="seal">铁大</div>
+    <p>正在载入实景模型</p>
+    <div class="bar"><i></i></div>
+    <small>SHIJIAZHUANG TIEDAO UNIVERSITY · CAMPUS MAQUETTE</small>
+  </div>
+
+  
+  
+  
+  
+  
+
+  </div>
+
+  <script>
+    // 在 module 加载前捕获致命错误，避免启动页永远停住。
+    (function () {
+      function showFatal(message) {
+        window.__GAME_FATAL__ = String(message || '未知错误');
+        var boot = document.getElementById('boot');
+        if (boot) { boot.classList.add('is-done'); boot.classList.add('hidden'); }
+        var fatal = document.getElementById('fatal-screen');
+        var msg = document.getElementById('fatal-message');
+        if (msg) msg.textContent = window.__GAME_FATAL__;
+        if (fatal) fatal.classList.remove('hidden');
+      }
+      window.addEventListener('error', function (event) {
+        if (window.__GAME_READY__) return;
+        var msg = event && event.message ? event.message : '';
+        if (msg && /WebGL|CAMPUS_DATA|Failed to fetch dynamically imported module|Cannot access/.test(msg)) showFatal(msg);
+      }, true);
+      window.addEventListener('unhandledrejection', function (event) {
+        if (window.__GAME_READY__) return;
+        var reason = event && event.reason ? (event.reason.message || event.reason) : '';
+        showFatal(reason || '启动异常');
+      });
+    })();
+  </script>
+  <script src="vendor/three.min.js"></script>
+  <script>
+    // r147 默认关闭色彩管理：十六进制材质色会被当作线性值再经 sRGB 输出，导致整体发白、偏粉。
+    // 在创建任何场景/材质之前开启，让所有 hex/sRGB 颜色正确转换到线性工作空间。
+    THREE.ColorManagement.legacyMode = false;
+  </script>
+  <script src="vendor/three-examples/GLTFLoader.js"></script>
+  <script src="vendor/three-examples/SkeletonUtils.js"></script>
+  <script src="src/campus-data.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

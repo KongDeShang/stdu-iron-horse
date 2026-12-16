@@ -1,0 +1,16 @@
+{
+  "name": "stdu-iron-horse",
+  "version": "1.40.0",
+  "private": true,
+  "type": "module",
+  "description": "铁大铁骑 — 石家庄铁道大学校本部写实校园 3D 摩托战术射击游戏原型",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/geom.test.mjs",
+    "test:smoke": "node tests/smoke.mjs",
+    "test:shots": "node tests/capture-final.mjs",
+    "test:visuals": "node tests/verify-visuals.mjs",
+    "test:report": "node tests/report.mjs",
+    "import:v3": "node tools/v3-import.mjs"
+  }
+}
