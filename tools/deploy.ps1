@@ -2,7 +2,7 @@
 # 前置（只需做一次）：
 #   1) 安装 coscli 并运行 `coscli config` 填好密钥（见 docs/DEPLOY.md）
 #   2) 知道自己的桶名（如 stdu-ironhorse-1250000000）
-# 用法：pwsh tools\deploy.ps1 -Bucket stdu-ironhorse-1250000000 [-Endpoint cos.ap-shanghai.myq.com]
+# 用法：pwsh tools\deploy.ps1 -Bucket stdu-ironhorse-1250000000 [-Endpoint cos.ap-beijing.myqcloud.com]
 #   若在 coscli config 里给桶配了别名，直接 -Bucket 别名 即可，不用 -Endpoint
 param(
   [Parameter(Mandatory = $true)][string]$Bucket,
