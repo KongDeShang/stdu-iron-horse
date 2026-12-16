@@ -1,0 +1,25 @@
+{
+  "name": "铁大铁骑 · 校园战术清剿",
+  "short_name": "铁大铁骑",
+  "description": "石家庄铁道大学校本部 3D 校园摩托战术射击游戏",
+  "start_url": "../../",
+  "scope": "../../",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#040912",
+  "theme_color": "#040912",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

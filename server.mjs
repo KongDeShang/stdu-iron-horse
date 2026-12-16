@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8787;
-const HOST = '127.0.0.1';
+// 云端部署默认监听所有网卡；本地只想本机访问时可设 HOST=127.0.0.1
+const HOST = process.env.HOST || '0.0.0.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -16,6 +17,8 @@ const MIME = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
@@ -23,7 +26,15 @@ const MIME = {
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
   '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.bin': 'application/octet-stream',
+  '.sog': 'application/octet-stream',
+  '.wasm': 'application/wasm',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
+
+// 图片 / 模型 / 3DGS 大文件让浏览器缓存，HTML/JS/CSS 保持即时更新
+const LONG_CACHE_EXT = new Set(['.png', '.jpg', '.jpeg', '.svg', '.glb', '.gltf', '.bin', '.sog']);
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -37,9 +48,12 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const data = await readFile(resolved);
+    const ext = path.extname(resolved).toLowerCase();
     res.writeHead(200, {
-      'Content-Type': MIME[path.extname(resolved).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': LONG_CACHE_EXT.has(ext)
+        ? 'public, max-age=604800'
+        : 'no-cache, no-store, must-revalidate',
       'X-Content-Type-Options': 'nosniff',
     });
     if (req.method === 'HEAD') res.end();
@@ -55,5 +69,5 @@ server.listen(PORT, HOST, () => {
   console.log('  低空清剿 · STDU LOW-ALTITUDE PURGE');
   console.log(`  http://${HOST}:${PORT}/`);
   console.log('');
-  console.log('  本地静态服务器已启动，按 Ctrl+C 停止。');
+  console.log('  静态服务器已启动，按 Ctrl+C 停止。');
 });

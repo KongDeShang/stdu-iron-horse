@@ -1,9 +1,24 @@
-# 铁大铁骑 · 设计定稿 v1.40
+# 铁大铁骑 · 设计定稿 v1.42
 
 > 石家庄铁道大学校本部 · 写实校园 3D 摩托战术射击  
 > 状态：可玩原型；V0.5 加入昼夜双主题、降低镜头、全校园分散布敌；V0.6 加入连续日照滑杆、命中反馈、接触阴影，并清理旧版残留配置；V0.7 加入爆头分区、擦弹/擦身而过、受击方向弧、敌人受击后仰，并重做铁骑-00 外观；V0.8 加入可点击的 3D 俯视全图；V0.9 整张地图替换为 STDU_Modular_V3 写实校园模型；V1.0 取消自瞄、限制备弹与自然回血，加入每节点狙击手与第三节点追击骑手；V1.1 加入 M4A1 3× 瞄准镜
 >
 > 阅读口径：V0.x–V1.24 各节是**历史变更记录**，其中数值为当时口径，保留原貌不回改；当前生效数值一律以 `src/config.js` 及本文档「操作与骑行 / 玩家与生命 / 红方佣兵 / 武器与成长」等规格段为准。
+
+## V1.42 校徽与图标系统
+
+- **资产**：原始校徽（474×474 WebP）存入 `assets/brand/stdu-emblem-source.webp`。运行时 `stdu-emblem.png` 用 4× 超采样圆形蒙版去掉白色方形四角，保留蓝红主体；`icon-192/512.png`、`apple-touch-icon.png` 为深蓝径向渐变方形图标（校徽占边长约 78%，落在 maskable 安全区）。`favicon.ico` 提供 16/32/48/64 尺寸，另出 16/32 PNG。
+- **页面**：`index.html` 的 `.start-badge` 由内联占位 SVG 改为 `<img src="assets/brand/stdu-emblem.png" width="38" height="38" alt="石家庄铁道大学校徽">`；样式 `#start-screen.start .start-badge` 改为 38×38、蓝色微光，内部 `img` 采用 `object-fit: contain; border-radius: 50%`。
+- **图标发现**：`<head>` 增加 `favicon.ico`、16/32 PNG、180 × 180 `apple-touch-icon` 与 `assets/brand/site.webmanifest`。manifest 的 `start_url` / `scope` 用 `../../` 指回站点根，图标路径相对 manifest 所在目录，应用名「铁大铁骑」、深色主题 #040912、横屏。
+- **服务端**：`server.mjs` 增加 `.webmanifest` → `application/manifest+json; charset=utf-8`、`.ico`、`.webp` MIME；Nginx 示例为 manifest 单独 location 并禁止缓存，避免更新后仍用旧清单。
+- **验证**：CDP 确认徽章图片 474×474 资源加载、显示 38×38；五档布局无横向溢出、首屏无滚动；manifest JSON 可解析；图标文件均生成；控制台 0 报错。
+
+## V1.41 佣兵精简与全校区分散
+
+- **数量预算**：`config.js` 中 `DEPLOY` 调整为 `starter:1 / field:6 / riders:1`，`GARRISONS` 调整为 west `[['runner',1]]`、library `[['elite',1]]`、canteen `[['runner',1]]`；`MAX_HOSTILES` 32→22。保持 `NODES[].snipers` 不变（1/2/1），指挥车仍为 1。三档难度在 `spawnMul` 0.75/1.0/1.3 下，场上总量由 22/24/31 降到 15/16/18；老兵难度降幅约 33%。`_scaleCount` 的最小值 1 与四舍五入规则保持原样。
+- **全校区采样**：`hostiles.js` 的 `spawnDistributedAmbient()` 删除「距正门 60–230m、距三处节点 >55m」的走廊筛选，改为 `walkableCells` 全校过滤（仅排除玩家出生点 55m 内），再用既有 `_pickSpread()` 最远点采样。这样散兵覆盖校园外围，同时不改变节点/狙击手/待命单位的岗位。
+- **文案**：西操场 `blurb/tacticLabel/radio` 与 1 名突击手 + 1 名狙击手的配置对齐。
+- **验证**：用 CDP 在 recruit/veteran/nightmare 三个难度各读一次开局 `hostiles` 统计，得到 15/16/18；老兵 6 个散兵点位跨越约 931×521m，离出生点最近 121m；`geom`、`smoke`、`verify-visuals`、`report` 通过，0 控制台报错。
 
 ## V1.40 近战、撞杀与武器状态
 

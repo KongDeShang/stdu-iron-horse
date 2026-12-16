@@ -2723,8 +2723,8 @@ body.splat-view #scene { background: transparent; }
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
 #start-screen.start .start-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-#start-screen.start .start-badge { flex: none; display: block; width: 34px; height: 34px; filter: drop-shadow(0 0 10px rgba(255, 160, 70, 0.28)); }
-#start-screen.start .start-badge svg { display: block; width: 100%; height: 100%; }
+#start-screen.start .start-badge { flex: none; display: block; width: 38px; height: 38px; filter: drop-shadow(0 0 13px rgba(79, 131, 255, 0.38)); }
+#start-screen.start .start-badge img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
 #start-screen.start .start-tag {
   font-family: var(--body); font-size: 14px; font-weight: 600; letter-spacing: 0.08em;
   color: rgba(245, 249, 252, 0.92); white-space: nowrap;

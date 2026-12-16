@@ -237,19 +237,15 @@ export class HostileManager {
     return chosen;
   }
 
-  // 全校园散兵：远离出生点，尽量覆盖不同方向/区域。
+  // 全校园散兵（V1.41）：直接从全校可行走格做最远点采样，覆盖教学楼、操场、生活区与外围道路；
+  // 只避开玩家出生点周围 55m，避免开局贴脸。节点驻军与狙击手负责电源周边，散兵负责全校区游走。
   spawnDistributedAmbient(count, playerPos, patrolR = CFG.FIELD_PATROL_R) {
-    // 分散巡逻队放在校门与三处节点之间的主要活动范围内（而不是校园四个角落），
-    // 这样玩家在赶路途中会遇到它们；范围不够时退回全校可走格。
-    let pool = this.walkableCells.filter((c) => {
-      const dg = Math.hypot(c.x - GATE.x, c.z - GATE.z);
-      if (dg < 60 || dg > 230) return false;
-      if (playerPos && Math.hypot(c.x - playerPos.x, c.z - playerPos.z) < 55) return false;
-      return NODES.every((n) => Math.hypot(c.x - n.x, c.z - n.z) > 55);
-    });
-    if (pool.length < count * 40) {
-      pool = this.walkableCells.filter((c) => !playerPos || Math.hypot(c.x - playerPos.x, c.z - playerPos.z) >= 55);
-    }
+    // 沿路线带分布：校门到三处节点、节点之间的连线两侧 70m 内，且离节点 50m 以上（不与驻军重叠）。
+    // 直接在全校做最远点采样会把巡逻队推到校园四个角，玩家赶路时遇不到。
+    const corridor = this._routeCorridor();
+    const awayFromPlayer = (c) => !playerPos || Math.hypot(c.x - playerPos.x, c.z - playerPos.z) >= 55;
+    let pool = this.walkableCells.filter((c) => corridor(c) && awayFromPlayer(c));
+    if (pool.length < count * 4) pool = this.walkableCells.filter(awayFromPlayer);
     const chosen = this._pickSpread(pool, count);
     let spawned = 0;
     for (const c of chosen) {
@@ -688,6 +684,25 @@ export class HostileManager {
     return this.hostiles.length;
   }
 
+  // 路线带判定：点到「校门—节点」「节点—节点」各线段的距离 < 70m，且离每个节点 ≥ 50m
+  _routeCorridor() {
+    const segs = [];
+    for (const n of NODES) segs.push([GATE.x, GATE.z, n.x, n.z]);
+    for (let i = 0; i < NODES.length; i++) {
+      for (let j = i + 1; j < NODES.length; j++) segs.push([NODES[i].x, NODES[i].z, NODES[j].x, NODES[j].z]);
+    }
+    return (c) => {
+      for (const n of NODES) if (Math.hypot(c.x - n.x, c.z - n.z) < 50) return false;
+      for (const [ax, az, bx, bz] of segs) {
+        const dx = bx - ax, dz = bz - az;
+        const l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / l2));
+        if (Math.hypot(c.x - (ax + dx * t), c.z - (az + dz * t)) < 70) return true;
+      }
+      return false;
+    };
+  }
+
   // 节点驻军：开局就守在应急电源周围 14–38m，各自在岗位附近游走
   spawnGarrison(node, playerPos) {
     const table = (GARRISONS[node.id] || GARRISONS.west).map(([kind, n]) => [kind, this._scaleCount(n)]);
@@ -712,9 +727,11 @@ export class HostileManager {
 
   // 驻军狙击手：开局就占据能俯瞰节点的位置（距节点 18–48m），原地守卫
   spawnGarrisonSniper(node, index, total) {
+    const clearOfUnits = (c) => this.hostiles.every((h) => Math.hypot(h.pos.x - c.x, h.pos.z - c.z) > 7);
     let pool = this._cellsAround(node.x, node.z, 18, 48).filter((c) => (
-      hasLineOfSight(c.x, 1.6, c.z, node.x, 1.2, node.z)
+      hasLineOfSight(c.x, 1.6, c.z, node.x, 1.2, node.z) && clearOfUnits(c)
     ));
+    if (!pool.length) pool = this._cellsAround(node.x, node.z, 14, 52).filter(clearOfUnits);
     if (!pool.length) pool = this._cellsAround(node.x, node.z, 14, 52);
     if (!pool.length) return null;
     const cells = this._pickSpread(pool, Math.max(1, total));
@@ -1214,6 +1231,8 @@ export class HostileManager {
     }
     h.hitFlash = 0.09;
     h.punch = 1;
+    // 区域巡逻的守军被远距离射击时不会无动于衷：本人与 30m 内的同伴立即警戒
+    if (!h.aggro && h.leashR) this.alertArea(h.pos.x, h.pos.z, 30);
     // 受击后仰：叠加冲量（爆头更大），并沿面朝反方向被顶退一小步
     h.flinch = Math.min(1.4, (h.flinch || 0) + (info.headshot ? 1.15 : 0.8));
     if (info.source !== 'missile') {
@@ -1512,6 +1531,17 @@ export class HostileManager {
             this._setAnim(z, 'aim_run');
           } else if (z.flankTimer > 0 && los && dist < 70 && (z.kind === 'walker' || z.kind === 'runner')) {
             this._flankMove(z, dt, player, dist, dx, dz, los);
+            this._setAnim(z, 'aim_run');
+          } else if (z.leashR && dist > z.stat.range && Math.hypot(z.pos.x - z.home.x, z.pos.z - z.home.z) > z.leashR * 0.9) {
+            // 已到防区边界仍够不着玩家：来回横向机动，不站着当靶子
+            z.strafeTimer = (z.strafeTimer || 0) - dt;
+            if (z.strafeTimer <= 0) { z.strafeTimer = 0.8 + Math.random() * 1.2; z.strafeDir = Math.random() < 0.5 ? -1 : 1; }
+            const dd = Math.max(0.001, dist);
+            const sx = -(dz / dd) * z.strafeDir, sz = (dx / dd) * z.strafeDir;
+            const bx = z.pos.x, bz = z.pos.z;
+            this._moveGround(z, sx, sz, z.speed * 0.8, dt);
+            if (Math.hypot(z.pos.x - bx, z.pos.z - bz) < 0.004) z.strafeDir = -(z.strafeDir || 1);
+            this._face(z, player.pos.x, player.pos.z);
             this._setAnim(z, 'aim_run');
           } else {
             const dir = this._flowDirection(z.pos.x, z.pos.z);

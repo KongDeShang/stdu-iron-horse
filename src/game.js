@@ -3109,7 +3109,7 @@ export class Game {
     p.onFire();
     this.addShake(fpShot ? 0.085 : 0.045);
     this.audio.shoot();
-    this.hostiles.emitNoise(p.pos, 42);
+    this.hostiles.emitNoise(p.pos, 60); // V1.40：枪声警报范围 42m → 60m，远距离点射也会惊动附近守军
     this.run.shots++;
     // 弹匣消耗 + 后坐力（镜头上跳 / 水平抖动）+ 准星扩散
     this.mag = Math.max(0, this.mag - 1);
