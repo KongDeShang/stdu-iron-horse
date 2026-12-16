@@ -1,9 +1,25 @@
-# 铁大铁骑 · 设计定稿 v1.42
+# 铁大铁骑 · 设计定稿 v1.43
 
 > 石家庄铁道大学校本部 · 写实校园 3D 摩托战术射击  
 > 状态：可玩原型；V0.5 加入昼夜双主题、降低镜头、全校园分散布敌；V0.6 加入连续日照滑杆、命中反馈、接触阴影，并清理旧版残留配置；V0.7 加入爆头分区、擦弹/擦身而过、受击方向弧、敌人受击后仰，并重做铁骑-00 外观；V0.8 加入可点击的 3D 俯视全图；V0.9 整张地图替换为 STDU_Modular_V3 写实校园模型；V1.0 取消自瞄、限制备弹与自然回血，加入每节点狙击手与第三节点追击骑手；V1.1 加入 M4A1 3× 瞄准镜
 >
 > 阅读口径：V0.x–V1.24 各节是**历史变更记录**，其中数值为当时口径，保留原貌不回改；当前生效数值一律以 `src/config.js` 及本文档「操作与骑行 / 玩家与生命 / 红方佣兵 / 武器与成长」等规格段为准。
+
+## V1.43 敌人开局就位、区域巡逻与难度下调
+
+**问题前提**：玩家反馈两点——佣兵会「突然出现」，希望敌人从游戏开始就在场、并在一个范围内游走；当前难度偏高。此前敌人有三处中途生成：`_respawnAmbient()` 每 2.2 秒在玩家周围 45–120m 补充步枪手（上限 12 名）；进入节点区域时 `spawnReinforcements()` 在节点旁刷出一队增援和狙击手；撤离阶段 `spawnExtractionWave()` 再刷一波。未发现玩家的敌人只会原地站立，发现后追出很远。单名步枪手在 20m 处每秒期望伤害约 3.75。
+
+**部署（`hostiles.js`）**：`reset(playerPos, { player })` 调用 `deployAll()` 一次性部署全部红方，之后场上不再出现新单位：`spawnDistributedAmbient()`（沿路线带的分散巡逻队）、`spawnStarterPatrol()`（校门内侧巡逻队，以玩家开局朝向定位）、每个节点的 `spawnGarrison()` 与 `spawnGarrisonSniper()`（狙击手占能俯瞰节点的位置）、`spawnReserve()`（追击骑手与指挥车停在 `POSTS` 指定的车位，状态 `dormant`）。数量取自 `config.js` 的 `DEPLOY / GARRISONS`，按难度 `spawnMul` 缩放。`game.js` 的节点触发改为 `alertArea(node, CFG.ALERT_RADIUS)` 加 `activateRiders()`，撤离阶段与检查点重试改为 `activate('command')` 加 `activateRiders()`；`_beginCampusMission()` 不再生成巡逻队，只解除停火。原来的 `spawnReinforcements()` 等方法保留给脚本和截图使用。
+
+**区域巡逻**：每个单位带 `home`（岗位）、`patrolR`（游走半径）、`leashR`（追击半径）。`idle` 状态下 `_patrolUpdate()` 在 `patrolR` 内选可直达的点（`_pathClear()` 每 2m 采样），以 `CFG.PATROL_SPEED` 走过去，停留 1.4–4.2 秒；`_walkTo()` 在前方不可走时沿固定一侧贴墙绕行，卡住超过 1.2 秒则放弃该目标。`chase` 状态下 `_leftZone()` 判定离岗位超过 `leashR`，或 4 秒以上既无视线又超出射程 1.6 倍，转入新增的 `return` 状态走回岗位，途中再次发现玩家可重新接战。停火期（玩家在正门外）`update()` 只执行巡逻，不检测、不开火。
+
+**待命单位**：`dormant` 状态下不检测、不移动，`damage()` / `ram()` / `stun()` 对其无效；`activate(kind)` 与 `activateRiders(count)` 把它们切换为追击状态。
+
+**远距离射击**：`damage()` 在守军未警戒且带追击半径时调用 `alertArea(h.pos, 30)`；追到防区边界且距离仍超出射程时，`chase` 分支改为横向机动；步枪开火的噪音半径由 42m 调到 60m。
+
+**难度**：`HOSTILE_KINDS` 各项命中率、伤害、发现距离下调，瞄准与射击间隔拉长；`_fireAtPlayer()` 的距离 / 车速惩罚系数由 0.0035 / 0.010 调到 0.0045 / 0.013，并乘以接战过渡系数 `(time - aggroAt) / 1.5`（下限 0.4）。`DIFFICULTIES` 中新兵伤害 ×0.6、噩梦伤害 ×1.2，命中率修正 −0.12 / +0.06。
+
+**验证**：`probe_enemies`（开局 16 个单位就位；停火期 10 名巡逻单位全部移动且不出防区；靠近后警戒、驶离后回到岗位；节点触发只警戒不增兵；待命单位唤醒前免疫、唤醒后移动；30 秒后总数不变）、`probe_difficulty2`（驻军旁暴露 10 秒的掉血量：新兵 10–19，老兵 25–28，噩梦 24–64）、`probe_enemy_perf`（24 个单位同屏时每帧 9.1ms，全部隐藏 4.7ms）。`geom`、`smoke`、`verify-visuals`（0 报错）、`report`、`capture-final` 通过。
 
 ## V1.42 校徽与图标系统
 
